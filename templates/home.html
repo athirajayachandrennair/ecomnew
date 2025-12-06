@@ -1,0 +1,19 @@
+{% extends "base_bootstrap.html" %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<div class="row">
+  {% for p in products %}
+  <div class="col-md-4 mb-4">
+    <div class="card h-100">
+      {% if p.image %}<img src="{{ p.image.url }}" class="card-img-top" style="height:200px;object-fit:cover">{% endif %}
+      <div class="card-body">
+        <h5 class="card-title">{{ p.name }}</h5>
+        <p class="card-text">${{ p.price }}</p>
+        <a href="{% url 'product_detail' p.slug %}" class="btn btn-sm btn-outline-primary">View</a>
+        <a href="{% url 'add_to_cart' p.id %}" class="btn btn-sm btn-primary">Add to cart</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

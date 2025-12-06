@@ -1,0 +1,24 @@
+{% extends "base_bootstrap.html" %}
+{% block content %}
+<h3>Your Cart</h3>
+{% if items %}
+<table class="table">
+  <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th></th></tr></thead>
+  <tbody>
+    {% for i in items %}
+    <tr>
+      <td>{{ i.product.name }}</td>
+      <td>{{ i.quantity }}</td>
+      <td>${{ i.line_total }}</td>
+      <td><a href="{% url 'remove_from_cart' i.id %}" class="btn btn-sm btn-outline-danger">Remove</a></td>
+    </tr>
+    {% endfor %}
+    <tr><td></td><td><strong>Total</strong></td><td><strong>${{ subtotal }}</strong></td><td></td></tr>
+  </tbody>
+</table>
+
+<a href="{% url 'checkout' %}" class="btn btn-success">Proceed to checkout</a>
+{% else %}
+<p>Your cart is empty.</p>
+{% endif %}
+{% endblock %}

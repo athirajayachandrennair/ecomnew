@@ -1,0 +1,88 @@
+{% extends "base_bootstrap.html" %}
+
+{% block extra_head %}
+<script src="https://js.stripe.com/v3/"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+{% endblock %}
+
+{% block content %}
+<h3>Checkout</h3>
+
+<div>
+  <p><strong>Total: </strong> ₹{{ subtotal }}</p>
+</div>
+
+<form id="checkout-form" method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  
+  <button id="stripe-button" type="button" class="btn btn-primary mt-2">
+    Pay with Stripe
+  </button>
+
+  <button id="razorpay-button" type="button" class="btn btn-secondary mt-2">
+    Pay with Razorpay
+  </button>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+
+<script>
+// get CSRF from rendered form input
+const csrftokenEl = document.querySelector('input[name="csrfmiddlewaretoken"]');
+const csrftoken = csrftokenEl ? csrftokenEl.value : '';
+
+const stripe = Stripe("{{ STRIPE_PUBLISHABLE_KEY }}");
+
+// helper to POST and parse JSON, show server error
+async function postJSON(url, body = {}) {
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrftoken
+    },
+    body: JSON.stringify(body)
+  });
+  const data = await resp.json().catch(()=>({error: 'Invalid JSON response'}));
+  if (!resp.ok) {
+    console.error('HTTP error', resp.status, data);
+  } else {
+    console.log('OK response', data);
+  }
+  return {resp, data};
+}
+
+document.getElementById('stripe-button').addEventListener('click', async () => {
+  const {resp, data} = await postJSON("{% url 'create_stripe_session' %}");
+  if (data && data.id) {
+    stripe.redirectToCheckout({ sessionId: data.id });
+  } else {
+    alert('Stripe error: ' + (data.error || 'Unknown error'));
+  }
+});
+
+document.getElementById("razorpay-button").addEventListener("click", async () => {
+  const {resp, data} = await postJSON("{% url 'create_razorpay_order' %}");
+  if (data && data.razorpay_order_id) {
+    var options = {
+      "key": data.key_id,
+      "amount": data.amount,
+      "currency": "INR",
+      "order_id": data.razorpay_order_id,
+      "handler": function (response){
+        // you should send response.razorpay_payment_id + signature to server to verify,
+        // or rely on webhook. For now redirect to success page:
+        window.location.href = "{% url 'order_success' %}";
+      },
+      "prefill": { "name": "", "email": "" }
+    };
+    var rzp = new Razorpay(options);
+    rzp.open();
+  } else {
+    alert('Razorpay error: ' + (data.error || 'Unknown error'));
+  }
+});
+</script>
+{% endblock %}
